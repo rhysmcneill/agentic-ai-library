@@ -1,8 +1,8 @@
 {
   "name": "eks-upgrade-execute",
   "displayName": "EKS Upgrade Execute",
-  "version": "1.1.0",
-  "description": "Executes an already-prepared Amazon EKS cluster version upgrade through IaC and CI/CD: fresh backup, control-plane version bump PR, compute-type-aware node upgrade, automated health gates, and an addon version bump PR. A human approves every PR merge and every node-disruptive step. Requires a go/no-go report from eks-upgrade-prep first.",
+  "version": "1.2.0",
+  "description": "Executes an already-prepared Kubernetes version upgrade on Amazon EKS (via IaC and CI/CD) or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s — via their repo or distro commands): fresh backup, control-plane upgrade, compute/distro-aware node upgrade, automated health gates, and addon upgrade. A human approves every PR merge, upgrade command and node-disruptive step. Requires a go/no-go report from eks-upgrade-prep first.",
   "author": {
     "name": "rhysmcneill",
     "url": "https://github.com/rhysmcneill"
@@ -20,6 +20,15 @@
     "iac",
     "terraform",
     "terramate",
-    "karpenter"
+    "karpenter",
+    "k3s",
+    "rke2",
+    "talos",
+    "kubeadm",
+    "minikube",
+    "kind",
+    "microk8s",
+    "homelab",
+    "bare-metal"
   ]
 }

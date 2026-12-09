@@ -5,9 +5,22 @@ Run this before any version bump, every execution run. The point isn't ceremony 
 ## What a backup here protects, and what it doesn't
 
 - **Does protect:** workload manifests, persistent volume data, and cluster-scoped resources — recoverable by restoring into a new or the same cluster.
-- **Does not protect:** the control-plane version itself. Amazon EKS does not support downgrading a cluster's Kubernetes version. Once the control plane moves, there is no "restore the control plane to its previous version" option — backups exist so that if something is unrecoverable at the workload level, you can rebuild elsewhere, not so the upgrade itself can be undone.
+- **Does not protect (EKS):** the control-plane version itself. Amazon EKS does not support downgrading a cluster's Kubernetes version. Once the control plane moves, there is no "restore the control plane to its previous version" option — backups exist so that if something is unrecoverable at the workload level, you can rebuild elsewhere, not so the upgrade itself can be undone.
+- **Self-managed (k3s, RKE2, Talos, kubeadm, MicroK8s):** an etcd/datastore snapshot taken *before* the upgrade, plus reinstalling the previous distro version, is a possible last-resort control-plane recovery. It's disruptive, loses every change made after the snapshot, and isn't guaranteed clean across a minor-version boundary — it's the user's decision, never something this skill starts. minikube/kind: recovery means recreating the cluster.
 
 Say this plainly to the user before proceeding, not just in passing — it changes what "recovery" means if something goes wrong later in the run.
+
+## Self-managed: etcd / datastore snapshot
+
+For any non-EKS platform, the datastore snapshot is the primary backup — commands per distro are in `references/self-managed.md`. In every case:
+
+- Snapshot on a healthy control-plane node, after Step 1 passed.
+- Confirm the snapshot file exists and is non-empty (`ls -lh`), don't trust the exit code alone.
+- Copy it **off the node** into the run directory (`~/.<platform>-upgrade/<cluster-name>/<current>-to-<target>/`) — a snapshot that only lives on the node you're about to upgrade isn't much of a backup.
+- Capture what a restore also needs (k3s/RKE2 server token, kubeadm PKI, Talos secrets bundle) and tell the user where it is; these are secrets, so don't paste them into the report.
+- Record the snapshot location in the cluster config (`backup.snapshot_dir`) and in the Execution Log.
+
+If Velero is also installed, take a Velero backup as well (below) — it covers PV data, which a datastore snapshot doesn't.
 
 ## Velero (workload + PV backup)
 
@@ -27,7 +40,7 @@ velero backup describe "eks-upgrade-<cluster-name>-<date>" --details
 
 A backup status of anything other than `Completed` (e.g. `PartiallyFailed`) needs the user's attention before you proceed — don't treat "it ran" as "it succeeded."
 
-## AWS Backup (for EBS volumes / resources Velero doesn't cover)
+## AWS Backup (EKS only — EBS volumes / resources Velero doesn't cover)
 
 This one has real parameters behind it — don't fill them with placeholders or silently assume defaults. Confirm all three with the user before the first run for a cluster, and save them to the cluster config (`backup:` block in `references/cluster-config.md`) so you're not re-asking every time:
 
@@ -54,4 +67,4 @@ If the cluster relies on EBS-backed PVs for anything Velero's CSI snapshot integ
 
 ## If no backup tooling is present at all
 
-Don't skip this step silently — tell the user there's no backup mechanism in place for this cluster and ask explicitly whether they want to proceed without one, or set one up first. Proceeding without any backup is a real decision they should make knowingly, not one made for them by omission.
+Don't skip this step silently — tell the user there's no backup mechanism in place for this cluster (for self-managed platforms the datastore snapshot needs no extra tooling, so this mainly means PV data isn't covered) and ask explicitly whether they want to proceed without one, or set one up first. Proceeding without any backup is a real decision they should make knowingly, not one made for them by omission.

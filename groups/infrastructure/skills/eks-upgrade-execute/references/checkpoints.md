@@ -9,7 +9,8 @@ These are starting defaults, not universal truths — every org's risk tolerance
 | Node Ready count | ≥ 90% of expected nodes Ready within 10 minutes of a batch starting | Pause, do not start the next batch, escalate |
 | Pod health | ≤ 5% of pods failing to reach `Running`/`Completed` within 10 minutes of node replacement | Pause, escalate |
 | GitOps controller (ArgoCD or equivalent) | No new `OutOfSync` or `Degraded` applications beyond the pre-upgrade baseline from Step 1 | Pause, escalate |
-| Addon status | Every addon reports `Active` (not `Degraded`/`Failed`) within 15 minutes of its version bump | Pause, escalate |
+| Addon status | Every addon/component healthy within 15 minutes of its upgrade (EKS: reports `Active`, not `Degraded`/`Failed`; self-managed: its pods Ready on the expected version) | Pause, escalate |
+| Control plane / datastore (self-managed) | API server responding and every etcd/datastore member healthy (`talosctl etcd status`, `etcdctl endpoint health`, `k3s`/`rke2` server logs clean) within 5 minutes of each control-plane node's upgrade | Do not touch the next control-plane node, escalate |
 
 ## What "escalate" actually means here
 
@@ -20,8 +21,8 @@ Stop advancing to the next step, summarize exactly what's unhealthy and what the
 - Pause here and resume later once it's understood.
 - Accept a partial state and proceed anyway, with their explicit sign-off.
 
-What "escalate" never means: automatically retrying the same action repeatedly, silently waiting past the threshold without saying so, or attempting to roll the control plane back (not possible — see `references/backup.md`).
+What "escalate" never means: automatically retrying the same action repeatedly, silently waiting past the threshold without saying so, or attempting to roll the control plane back on your own (not possible on EKS; on self-managed platforms a snapshot restore is a last resort only the user can choose — see `references/backup.md`).
 
 ## Watching between batches, not just at the end
 
-For both managed node groups and Karpenter, don't replace every node and then check health once at the end — check after each batch (or at minimum, every few minutes during a long-running update) so a problem is caught while only a fraction of the cluster is affected, not after all of it has moved.
+For every compute type and platform — managed node groups, Karpenter, or self-managed nodes upgraded one at a time — don't replace every node and then check health once at the end. Check after each batch (or at minimum, every few minutes during a long-running update) so a problem is caught while only a fraction of the cluster is affected, not after all of it has moved.

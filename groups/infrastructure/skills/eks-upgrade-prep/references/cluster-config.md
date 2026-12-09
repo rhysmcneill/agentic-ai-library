@@ -1,8 +1,18 @@
 # Cluster config schema
 
-Stored at `.eks-upgrade/<aws_account_alias>/<region>/<cluster-name>/config.yaml` in the repo that holds the cluster's IaC. One file per cluster. This is the only state the prep skill persists between runs — everything else is re-derived fresh each time so it can never go stale in a way that matters.
+One file per cluster. This is the only state the prep skill persists between runs — everything else is re-derived fresh each time so it can never go stale in a way that matters.
+
+**Where it lives depends on `platform`.** The top-level directory is always `.<platform>-upgrade` (`.k8s-upgrade` for `other`), so the platform isn't repeated below it:
+
+- `eks` — `.eks-upgrade/<aws-account-alias>/<region>/<cluster-name>/config.yaml` in the repo that holds the cluster's IaC.
+- Anything else (`k3s`, `rke2`, `talos`, `kubeadm`, `minikube`, `kind`, `microk8s`, `other`) — `~/.<platform>-upgrade/<cluster-name>/config.yaml` by default, because there's often no dedicated repo for these. If the user manages the cluster from a repo and wants the files there, use `.<platform>-upgrade/<cluster-name>/config.yaml` in that repo instead.
+
+A config with no `platform` field was written before this field existed — treat it as `eks`.
+
+## EKS
 
 ```yaml
+platform: eks
 cluster_name: payments-prod
 aws_account_id: "123456789012"
 aws_account_alias: example-corp-prod
@@ -34,10 +44,46 @@ reference_environment:
 report_path: .eks-upgrade/example-corp-prod/eu-west-1/payments-prod/1.34-to-1.35/upgrade-prep.md
 ```
 
+## Self-managed (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s)
+
+```yaml
+platform: k3s                 # k3s | rke2 | talos | kubeadm | minikube | kind | microk8s | other
+cluster_name: homelab
+kube_context: homelab         # kubectl context to use for every command
+talos_context: null           # talos only: talosctl context name
+minikube_profile: null        # minikube only (defaults to cluster_name if null)
+
+# How versions are managed. "none" is a normal, fully supported answer.
+management:
+  method: none                # none | iac | gitops
+  repo_path: null             # absolute path to the repo, if any
+  version_path: null          # file holding the Kubernetes/distro version, if any
+  version_key: null           # e.g. k3s_version, kubernetesVersion, spec.version
+  upgrade_mechanism: install-script
+  # k3s/rke2: install-script | system-upgrade-controller
+  # talos: talosctl | omni
+  # kubeadm: kubeadm
+  # minikube: minikube-start
+  # kind: recreate
+  # microk8s: snap
+
+nodes:
+  control_plane: ["10.0.0.10"]          # names or IPs
+  workers: ["10.0.0.11", "10.0.0.12"]
+  single_node: false
+  datastore: embedded-etcd              # embedded-etcd | external-etcd | sqlite | external-db | dqlite
+  node_access: ssh                      # ssh | talosctl | minikube-ssh | docker | none
+
+reference_environment: null
+
+report_path: ~/.k3s-upgrade/homelab/1.31-to-1.32/upgrade-prep.md
+```
+
 ## Notes
 
-- `iac.tool` determines which syntax patterns to grep for when confirming the current version live — see the "Locating version fields by IaC tool" section in `references/checks.md`.
-- `report_path` won't exist yet the first time you write this file for a cluster (you haven't produced the report yet at that point) — add it once the report's actually written, not before.
-- `addon_keys` only needs entries for addons actually managed in this repo's IaC. Don't invent keys for addons that aren't present — note their absence in the report instead (e.g. if there's no EFS CSI driver, say so, don't pad the config).
-- If the user can't immediately tell you all of this (common for a cluster inherited from someone else), it's fine to go find it yourself by grepping the IaC repo for the current version string (e.g. `grep -rn "eks_cluster_version\|cluster_version\|kubernetes_version" .`) and confirming with `aws eks describe-cluster` — then show the user what you found before writing the config, since the point of the file is accuracy, not just having one.
-- Treat this file like any other repo file: if it already exists, read it before editing it, and keep it in sync if the IaC paths move.
+- `iac.tool` / `management.*` determine where version fields live — see "Locating version fields" in `references/checks.md`.
+- `report_path` won't exist yet the first time you write this file for a cluster (you haven't produced the report yet at that point) — add it once the report's actually written, not before. Store it as an absolute path or a `~/`-prefixed one for home-directory files.
+- `addon_keys` only needs entries for addons actually managed in this repo's IaC. Don't invent keys for addons that aren't present — note their absence in the report instead.
+- Only include the self-managed fields that apply to the platform (e.g. `talos_context` only for Talos). Leave unknowns as `null` rather than guessing.
+- If the user can't immediately tell you all of this, it's fine to go find it yourself — grep the IaC repo for the version string and confirm with `aws eks describe-cluster` on EKS, or run the detection in `references/self-managed.md` elsewhere — then show the user what you found before writing the config, since the point of the file is accuracy, not just having one.
+- If the file already exists, read it before editing it, and keep it in sync if paths move.

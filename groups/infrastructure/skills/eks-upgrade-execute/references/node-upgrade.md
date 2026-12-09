@@ -1,4 +1,6 @@
-# Worker node upgrade: by compute type
+# Worker node upgrade: by compute type (EKS)
+
+This file covers Amazon EKS compute types. For k3s, RKE2, Talos, kubeadm, minikube, kind or MicroK8s, use `references/self-managed.md` instead.
 
 This is the step the parent story behind this skill specifically flagged as under-handled in most manual runbooks: "the control plane moved" and "the nodes are upgraded" are not the same event, and what bridges them differs completely by compute type. Don't apply one type's logic to another.
 

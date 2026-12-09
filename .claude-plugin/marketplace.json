@@ -9,16 +9,16 @@
     {
       "name": "eks-upgrade-prep",
       "source": "./groups/infrastructure/skills/eks-upgrade-prep",
-      "description": "Read-only readiness audit before an Amazon EKS cluster version upgrade — deprecated APIs, PDB/drain blockers, EKS Upgrade Insights, and addon/controller compatibility research, with a severity-rated go/no-go report.",
+      "description": "Read-only readiness audit before a Kubernetes version upgrade on EKS or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s) — deprecated APIs, PDB/drain blockers, EKS Upgrade Insights or distro health checks, and addon/controller compatibility research, with a severity-rated go/no-go report.",
       "category": "infrastructure",
-      "tags": ["eks", "kubernetes", "aws", "terraform", "terramate"]
+      "tags": ["eks", "kubernetes", "aws", "terraform", "terramate", "k3s", "talos", "homelab"]
     },
     {
       "name": "eks-upgrade-execute",
       "source": "./groups/infrastructure/skills/eks-upgrade-execute",
-      "description": "Executes an already-prepared Amazon EKS cluster version upgrade through IaC/CI—backup, control-plane PR, compute-type-aware node upgrade with health gates, addon PR—with a human approving every merge and every node-disruptive step.",
+      "description": "Executes an already-prepared Kubernetes version upgrade on EKS (IaC/CI) or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s)—backup, control-plane upgrade, compute/distro-aware node upgrade with health gates, addon upgrade—with a human approving every merge, upgrade command and node-disruptive step.",
       "category": "infrastructure",
-      "tags": ["eks", "kubernetes", "aws", "terraform", "terramate", "karpenter"]
+      "tags": ["eks", "kubernetes", "aws", "terraform", "terramate", "karpenter", "k3s", "talos", "homelab"]
     }
   ]
 }
