@@ -34,4 +34,4 @@ Only create tickets after the user has explicitly said yes to this batch. If a r
 
 ## Why this matters for execution
 
-`eks-upgrade-execute` reads this report before acting and, in its close-out step, reminds the user which tracking tickets raised here should now be closed. It can only do that if tickets actually got created and logged in the table — this step is what makes that link real instead of aspirational.
+`kubernetes-upgrade-execute` reads this report before acting and, in its close-out step, reminds the user which tracking tickets raised here should now be closed. It can only do that if tickets actually got created and logged in the table — this step is what makes that link real instead of aspirational.

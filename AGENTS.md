@@ -40,8 +40,8 @@ agentic-ai-library/
 │   │   └── skills/
 │   │       ├── commit/           # Conventional Commits skill
 │   │       ├── create-pr/        # Create PRs for infra repos
-│   │       ├── eks-upgrade-prep/    # Read-only EKS upgrade readiness audit, go/no-go report
-│   │       ├── eks-upgrade-execute/ # Executes a prepared EKS upgrade through IaC/CI
+│   │       ├── kubernetes-upgrade-execute/ # Executes a prepared EKS/self-managed upgrade
+│   │       ├── kubernetes-upgrade-prep/    # Read-only EKS/k3s/Talos/etc. upgrade audit, go/no-go
 │   │       ├── repo-structure-review/ # Audit and improve repo layout
 │   │       ├── terraform-expert/ # Terraform/IaC best-practice rules
 │   │       └── terramate-expert/ # Terramate CLI, Cloud, Catalyst rules
