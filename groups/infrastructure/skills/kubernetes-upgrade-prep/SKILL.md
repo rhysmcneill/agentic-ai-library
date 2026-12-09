@@ -1,11 +1,11 @@
 ---
-name: eks-upgrade-prep
-description: Runs a thorough, read-only readiness audit before a Kubernetes cluster version upgrade — Amazon EKS first and foremost, but also self-managed, homelab and bare-metal clusters (k3s, RKE2, Talos Linux, kubeadm, minikube, kind, MicroK8s). Covers deprecated API usage, PDB/drain blockers, cluster health (EKS Upgrade Insights on EKS, distro-native health checks elsewhere), distro version-skew rules, and compatibility research for every addon, bundled component and in-cluster controller (ALB controller, Karpenter/cluster-autoscaler, cert-manager, ingress controllers, Traefik, CNI, admission webhooks, CSI drivers, etc.) against the target Kubernetes version. Produces a severity-rated findings report and a go/no-go recommendation. Starts every run by asking the user to confirm platform, cluster identity, how the cluster is managed (IaC repo or none), compute/node layout, and target version first — never assumes or infers these. Use whenever the user is planning, preparing, or scoping a Kubernetes version upgrade on EKS or a k3s/Talos/minikube/kubeadm-style cluster, asking "is it safe to upgrade," or invoking /eks-upgrade-prep directly. Investigates and reports only — never bumps versions, applies IaC, runs an upgrade command, or merges anything; that's a separate execution step.
+name: kubernetes-upgrade-prep
+description: Runs a thorough, read-only readiness audit before a Kubernetes cluster version upgrade — Amazon EKS first and foremost, but also self-managed, homelab and bare-metal clusters (k3s, RKE2, Talos Linux, kubeadm, minikube, kind, MicroK8s). Covers deprecated API usage, PDB/drain blockers, cluster health (EKS Upgrade Insights on EKS, distro-native health checks elsewhere), distro version-skew rules, and compatibility research for every addon, bundled component and in-cluster controller (ALB controller, Karpenter/cluster-autoscaler, cert-manager, ingress controllers, Traefik, CNI, admission webhooks, CSI drivers, etc.) against the target Kubernetes version. Produces a severity-rated findings report and a go/no-go recommendation. Starts every run by asking the user to confirm platform, cluster identity, how the cluster is managed (IaC repo or none), compute/node layout, and target version first — never assumes or infers these. Use whenever the user is planning, preparing, or scoping a Kubernetes version upgrade on EKS or a k3s/Talos/minikube/kubeadm-style cluster, asking "is it safe to upgrade," or invoking /kubernetes-upgrade-prep directly. Investigates and reports only — never bumps versions, applies IaC, runs an upgrade command, or merges anything; that's a separate execution step.
 metadata:
-  version: "1.2.0"
+  version: "2.0.0"
 ---
 
-# EKS Upgrade Prep
+# Kubernetes Upgrade Prep
 
 This is the investigation phase of a Kubernetes cluster upgrade: find out, before anyone touches a version number, whether the cluster is actually ready to move to the next Kubernetes version, and exactly what would break if it did. The value of this skill is catching the thing nobody remembered to check — the one that's always a human guessing which release notes matter — not running a few `kubectl` one-liners that could already be scripted.
 
@@ -78,8 +78,8 @@ Write a single local markdown file (don't try to push it to Confluence or anywhe
 
 Lead the report with a clear **go / no-go / go-with-conditions** recommendation and the list of anything Critical or High that needs resolving first — don't bury the verdict under the raw findings. Everything below that is the evidence for how you got there.
 
-Once it's written, record its path in `report_path` in the cluster's config (see `references/cluster-config.md`) — this is how `eks-upgrade-execute` finds the report later, including when the user chose a non-default path. Don't skip this just because the default path is predictable; a later run shouldn't have to guess.
+Once it's written, record its path in `report_path` in the cluster's config (see `references/cluster-config.md`) — this is how `kubernetes-upgrade-execute` finds the report later, including when the user chose a non-default path. Don't skip this just because the default path is predictable; a later run shouldn't have to guess.
 
 ## When you're done
 
-Tell the user where the report landed, summarize the verdict and any Critical/High items in a couple of sentences, and stop. Don't propose opening tickets, editing IaC, running upgrade commands, or triggering CI yourself — flag that those are the logical next step and let the human (or `eks-upgrade-execute`) take it from here.
+Tell the user where the report landed, summarize the verdict and any Critical/High items in a couple of sentences, and stop. Don't propose opening tickets, editing IaC, running upgrade commands, or triggering CI yourself — flag that those are the logical next step and let the human (or `kubernetes-upgrade-execute`) take it from here.

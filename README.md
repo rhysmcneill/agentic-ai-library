@@ -12,8 +12,8 @@ For picking up a single public skill with no setup, no clone, no fork:
 
 ```
 /plugin marketplace add rhysmcneill/agentic-ai-library
-/plugin install eks-upgrade-prep
-/plugin install eks-upgrade-execute
+/plugin install kubernetes-upgrade-prep
+/plugin install kubernetes-upgrade-execute
 ... etc
 ```
 
@@ -87,7 +87,7 @@ agentic-ai-library/
 │   └── skills/skill-creator/ # Skill for creating new skills
 ├── groups/
 │   ├── backend/{AGENTS.md,skills/}
-│   ├── infrastructure/{AGENTS.md,skills/}       # e.g. eks-upgrade-prep, eks-upgrade-execute, terraform-expert
+│   ├── infrastructure/{AGENTS.md,skills/}       # e.g. kubernetes-upgrade-prep, kubernetes-upgrade-execute, terraform-expert
 │   ├── open-source-contrib/{AGENTS.md,skills/}
 │   ├── release/AGENTS.md
 │   └── security/{AGENTS.md,skills/}             # e.g. bug-bounty, bb-recon, bb-vuln-analysis
@@ -113,10 +113,10 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for adding a skill, adding a group, mod
 | [`create-pr`](groups/infrastructure/skills/create-pr/SKILL.md) | `infrastructure` | Creates pull requests for infrastructure repos with Terramate, Helm, Terraform, and ArgoCD validation. |
 | [`create-pr`](groups/open-source-contrib/skills/create-pr/SKILL.md) | `open-source-contrib` | Submits pull requests to OSS repositories following contribution guidelines, PR templates, and CI requirements. |
 | [`dev-env-setup`](groups/open-source-contrib/skills/dev-env-setup/SKILL.md) | `open-source-contrib` | Sets up development environments for OSS repositories. |
-| [`eks-upgrade-execute`](groups/infrastructure/skills/eks-upgrade-execute/SKILL.md) | `infrastructure` | Executes an already-prepared Kubernetes upgrade on EKS (through IaC/CI) or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s — through their repo or distro commands): fresh backup, control-plane upgrade, compute/distro-aware node upgrade with health gates, then addon upgrades. A human approves every merge, upgrade command and node-disruptive step; requires a go/no-go report from `eks-upgrade-prep` first. Also installable directly as a plugin — see [Installing skills](#a-install-one-skill-as-a-claude-code-plugin). |
-| [`eks-upgrade-prep`](groups/infrastructure/skills/eks-upgrade-prep/SKILL.md) | `infrastructure` | Read-only readiness audit before a Kubernetes version upgrade on EKS or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s): deprecated API usage, PDB/drain blockers, EKS Upgrade Insights or distro health checks, and compatibility research for every addon and in-cluster controller against the target Kubernetes version. Produces a severity-rated, go/no-go report. Also installable directly as a plugin — see [Installing skills](#a-install-one-skill-as-a-claude-code-plugin). |
 | [`golang-api`](groups/backend/skills/golang-api/SKILL.md) | `backend` | Enforces Go API best practices for project structure, handlers, error handling, middleware, and testing. |
 | [`golang-expert`](groups/backend/skills/golang-expert/SKILL.md) | `backend` | Idiomatic Go best practices covering code organisation, error handling, security, interfaces, concurrency, CLI tool creation, file I/O, raw strings, testing, and tooling. 47 rules across 10 categories with local reference files. |
+| [`kubernetes-upgrade-execute`](groups/infrastructure/skills/kubernetes-upgrade-execute/SKILL.md) | `infrastructure` | Executes an already-prepared Kubernetes upgrade on EKS (through IaC/CI) or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s — through their repo or distro commands): fresh backup, control-plane upgrade, compute/distro-aware node upgrade with health gates, then addon upgrades. A human approves every merge, upgrade command and node-disruptive step; requires a go/no-go report from `kubernetes-upgrade-prep` first. Also installable directly as a plugin — see [Installing skills](#a-install-one-skill-as-a-claude-code-plugin). |
+| [`kubernetes-upgrade-prep`](groups/infrastructure/skills/kubernetes-upgrade-prep/SKILL.md) | `infrastructure` | Read-only readiness audit before a Kubernetes version upgrade on EKS or self-managed/homelab clusters (k3s, RKE2, Talos, kubeadm, minikube, kind, MicroK8s): deprecated API usage, PDB/drain blockers, EKS Upgrade Insights or distro health checks, and compatibility research for every addon and in-cluster controller against the target Kubernetes version. Produces a severity-rated, go/no-go report. Also installable directly as a plugin — see [Installing skills](#a-install-one-skill-as-a-claude-code-plugin). |
 | [`repo-onboard`](groups/open-source-contrib/skills/repo-onboard/SKILL.md) | `open-source-contrib` | Onboards onto a new OSS repository by reading documentation, understanding structure, and summarising how to contribute. |
 | [`repo-research`](groups/open-source-contrib/skills/repo-research/SKILL.md) | `open-source-contrib` | Researches a repository to find potential improvements, enhancements, bug fixes, and feature opportunities. |
 | [`repo-structure-review`](groups/infrastructure/skills/repo-structure-review/SKILL.md) | `infrastructure` | Audits infrastructure repo structure and recommends improvements for Terraform, Helm, and ArgoCD layouts. |

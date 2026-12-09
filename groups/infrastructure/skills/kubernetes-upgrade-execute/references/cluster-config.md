@@ -1,6 +1,6 @@
 # Cluster config schema
 
-This is the exact same file and schema `eks-upgrade-prep` uses. It's duplicated here (rather than referenced across skill directories) so this skill works correctly even if installed on its own, without `eks-upgrade-prep` present.
+This is the exact same file and schema `kubernetes-upgrade-prep` uses. It's duplicated here (rather than referenced across skill directories) so this skill works correctly even if installed on its own, without `kubernetes-upgrade-prep` present.
 
 **Where it lives depends on `platform`.** The top-level directory is always `.<platform>-upgrade` (`.k8s-upgrade` for `other`), so the platform isn't repeated below it:
 
@@ -37,11 +37,11 @@ reference_environment:
   cluster_name: payments-staging
   config_path: .eks-upgrade/example-corp-prod/eu-west-1/payments-staging/config.yaml
 
-# Written by eks-upgrade-prep after producing the report. Absent entirely on configs written
+# Written by kubernetes-upgrade-prep after producing the report. Absent entirely on configs written
 # before this field existed — that's a "fall back to the default path" case, not a missing report.
 report_path: .eks-upgrade/example-corp-prod/eu-west-1/payments-prod/1.34-to-1.35/upgrade-prep.md
 
-# Added and maintained by eks-upgrade-execute itself — eks-upgrade-prep never writes this block,
+# Added and maintained by kubernetes-upgrade-execute itself — kubernetes-upgrade-prep never writes this block,
 # so expect it to be missing the first time this skill runs for a given cluster.
 backup:
   aws_backup_vault: null       # vault name, or null if not yet confirmed with the user
@@ -76,7 +76,7 @@ reference_environment: null
 
 report_path: ~/.k3s-upgrade/homelab/1.31-to-1.32/upgrade-prep.md
 
-# Added and maintained by eks-upgrade-execute.
+# Added and maintained by kubernetes-upgrade-execute.
 backup:
   snapshot_dir: null          # where the last pre-upgrade snapshot was copied, e.g. ~/.k3s-upgrade/homelab/1.31-to-1.32/
   velero: null                # true/false once checked
@@ -90,4 +90,4 @@ backup:
 - `report_path` — where to find the prep report in Step 0. If it's absent, fall back to the default path rather than treating the report as missing. Expand a leading `~/` to the home directory.
 - `backup.*` — EKS: the AWS Backup parameters used in Step 2 (see `references/backup.md`); `null` on first run, confirm each with the user, then write the confirmed values back. Self-managed: record where the snapshot went. If the user changes their mind on a later run, update the file — don't silently keep stale values.
 
-If the file is missing entirely, that means `eks-upgrade-prep` hasn't been run for this cluster yet — don't reconstruct it from scratch here. Tell the user to run prep first; it's the one that's supposed to interview them and write this file.
+If the file is missing entirely, that means `kubernetes-upgrade-prep` hasn't been run for this cluster yet — don't reconstruct it from scratch here. Tell the user to run prep first; it's the one that's supposed to interview them and write this file.

@@ -1,7 +1,7 @@
-# EKS Upgrade Prep
+# Kubernetes Upgrade Prep
 
 ```
-/plugin install eks-upgrade-prep --marketplace rhysmcneill/agentic-ai-library
+/plugin install kubernetes-upgrade-prep --marketplace rhysmcneill/agentic-ai-library
 ```
 
 A Claude Code skill that runs a thorough, read-only readiness audit before you upgrade a Kubernetes cluster — primarily Amazon EKS, plus self-managed distros. It checks for deprecated and removed API usage, Pod Disruption Budgets and other drain blockers, cluster health via AWS's EKS Upgrade Insights, and researches compatibility for every addon and in-cluster controller (the AWS Load Balancer Controller, Karpenter or cluster-autoscaler, cert-manager, ingress controllers, admission webhooks, CSI drivers, and more) against the target Kubernetes version using each project's own release notes as the source of truth.
