@@ -2,7 +2,7 @@
 name: kubernetes-upgrade-execute
 description: Executes an already-prepared Kubernetes cluster version upgrade — Amazon EKS through IaC and CI/CD, and self-managed, homelab or bare-metal clusters (k3s, RKE2, Talos Linux, kubeadm, minikube, kind, MicroK8s) through their own repo/GitOps flow or, where there's no repo, the distro's own upgrade commands — with a human approving every PR merge, every upgrade command and every node-disruptive step. Takes a fresh backup (Velero/AWS Backup on EKS; etcd/datastore snapshots on self-managed), upgrades the control plane (IaC PR, or a confirmed distro command one node at a time), handles worker node upgrades by compute type or distro, runs automated health gates with predefined abort thresholds, then upgrades addons/bundled components. Requires a go/no-go report from kubernetes-upgrade-prep first; refuses to proceed without one or if it says no-go. Use whenever the user wants to carry out, run, kick off, or execute a Kubernetes version upgrade on EKS or a k3s/Talos/minikube/kubeadm-style cluster (as opposed to just preparing/auditing for one). Never merges a PR, never runs an upgrade command without an explicit go-ahead, never skips a checkpoint, never attempts a control-plane downgrade — only forward fixes.
 metadata:
-  version: "2.1.0"
+  version: "2.1.1"
 ---
 
 # Kubernetes Upgrade Execute

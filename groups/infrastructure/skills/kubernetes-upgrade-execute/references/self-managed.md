@@ -64,7 +64,7 @@ kubectl get nodes -o wide -w
 
 **Longhorn + system-upgrade-controller: gate it, don't let it sweep freely**
 
-Longhorn's per-node `instance-manager` PodDisruptionBudget (`minAvailable: 1`, `expectedPods: 1`) blocks eviction of that pod outright — the controller's drain can't know this and will just block/retry. Longhorn only relaxes that PDB once it independently confirms it's safe: the node is cordoned, `evictionRequested: true` is set on its `nodes.longhorn.io` object, and all volumes have rebuilt onto other nodes (`robustness: healthy`, or at minimum nothing `degraded`). There's no hook in the Plan spec for that — so make the Plan's `nodeSelector` require a label no node starts with, and apply that label by hand, one node at a time, only once Longhorn's own precondition is met:
+Longhorn's per-node `instance-manager` PodDisruptionBudget (`minAvailable: 1`, `expectedPods: 1`) blocks eviction of that pod outright — the controller's drain can't know this and will just block/retry. Longhorn only relaxes that PDB once it independently confirms it's safe: the node is cordoned, its `nodes.longhorn.io` object has `allowScheduling: false` *and* `evictionRequested: true` (both required — `evictionRequested` is rejected outright if `allowScheduling` is still `true`, a separate field from the Kubernetes-level cordon), and all volumes have rebuilt onto other nodes (`robustness: healthy`, or at minimum nothing `degraded`). There's no hook in the Plan spec for that — so make the Plan's `nodeSelector` require a label no node starts with, and apply that label by hand, one node at a time, only once Longhorn's own precondition is met:
 
 ```yaml
 apiVersion: upgrade.cattle.io/v1
@@ -90,15 +90,20 @@ Applying this Plan is inert and safe on its own — nothing matches until a node
 
 ```bash
 kubectl cordon <node>
+kubectl patch nodes.longhorn.io <node> -n longhorn-system --type merge -p '{"spec":{"allowScheduling":false}}'
 kubectl patch nodes.longhorn.io <node> -n longhorn-system --type merge -p '{"spec":{"evictionRequested":true}}'
-# wait until nothing reports robustness: degraded —
+# wait until nothing reports robustness: degraded (and no faulted — stop and escalate if anything faults) —
 # kubectl get volumes.longhorn.io -n longhorn-system -o custom-columns=NAME:.metadata.name,ROBUSTNESS:.status.robustness
 # (ignore volumes that were already detached/unknown before you started — that's unrelated to this node)
 kubectl label node <node> k3s-upgrade.homelab/ready=true    # releases this one node to the controller
 # watch: kubectl -n system-upgrade get plans,jobs ; kubectl get node <node> -o wide -w
 # once Ready on target version and Longhorn's volumes are healthy again:
-kubectl patch nodes.longhorn.io <node> -n longhorn-system --type merge -p '{"spec":{"evictionRequested":false}}'
+kubectl patch nodes.longhorn.io <node> -n longhorn-system --type merge -p '{"spec":{"evictionRequested":false,"allowScheduling":true}}'
 ```
+
+A transient `ServiceUnavailable` from `kubectl` while a control-plane node's own apiserver restarts mid-upgrade is expected, not a failure — keep polling rather than treating it as an abort signal. The upgrade job's own pod can also be left behind in `Unknown` phase if the node's container runtime restarts right as it exits — harmless (the Job's own `succeeded`/condition is authoritative, not the individual pod's phase); clean it up at close-out, don't treat it as a failure either.
+
+If the cluster is GitOps-managed (ArgoCD/Flux), **check whether the Plan's namespace is managed with pruning/self-heal before applying anything imperatively.** A raw `kubectl apply` of the Plan into a namespace a GitOps tool owns is itself an unmanaged, untracked resource — commit it as a manifest through the normal PR flow instead, same as any other change in that repo.
 
 Leaving the gate label on a finished node is harmless — the controller tracks per-node completion against the Plan's own version, so it won't re-trigger. This generalizes beyond Longhorn: any storage layer whose drain-safety depends on a live decision (a CSI driver with its own per-node PDB, a replicated datastore that needs to confirm rebuild before letting its pod go) needs the same treatment — a Plan `nodeSelector` gate you release only once that layer's own precondition is actually met, not a blanket one-time go-ahead.
 
