@@ -55,12 +55,52 @@ Drain each node before and uncordon after (single-node: see above). Check how k3
 
 **Upgrade — system-upgrade-controller**
 
-The controller drains, upgrades and uncordons nodes itself, at the `concurrency` in each `Plan`. Changing `version:` on the server and agent `Plan`s (agent plan normally waits on the server plan via `prepare`) is the trigger — a PR if the plans live in Git, otherwise `kubectl apply` with the user's go-ahead. Like a coupled EKS managed node group, that one go-ahead covers the whole node rollout — say so before asking. Monitor:
+The controller drains, upgrades and uncordons nodes itself, at the `concurrency` in each `Plan`. Changing `version:` on the server and agent `Plan`s (agent plan normally waits on the server plan via `prepare`) is the trigger — a PR if the plans live in Git, otherwise `kubectl apply` with the user's go-ahead. Like a coupled EKS managed node group, that one go-ahead covers the whole node rollout — say so before asking — **but only if the Plan's own drain can actually complete unattended.** If prep flagged a storage layer with its own per-node PDB that it only relaxes once *it's* independently satisfied it's safe (Longhorn's `instance-manager` PDB is the common one — see below), the Plan's generic `kubectl drain` will simply hang against it with no one watching, and the one-go-ahead model breaks down. In that case, gate it instead (below) and treat each node as its own checkpoint, same as the install-script path.
 
 ```bash
 kubectl -n system-upgrade get plans,jobs
 kubectl get nodes -o wide -w
 ```
+
+**Longhorn + system-upgrade-controller: gate it, don't let it sweep freely**
+
+Longhorn's per-node `instance-manager` PodDisruptionBudget (`minAvailable: 1`, `expectedPods: 1`) blocks eviction of that pod outright — the controller's drain can't know this and will just block/retry. Longhorn only relaxes that PDB once it independently confirms it's safe: the node is cordoned, `evictionRequested: true` is set on its `nodes.longhorn.io` object, and all volumes have rebuilt onto other nodes (`robustness: healthy`, or at minimum nothing `degraded`). There's no hook in the Plan spec for that — so make the Plan's `nodeSelector` require a label no node starts with, and apply that label by hand, one node at a time, only once Longhorn's own precondition is met:
+
+```yaml
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-server-upgrade        # same shape for RKE2
+  namespace: system-upgrade
+spec:
+  concurrency: 1
+  version: <v1.32.x+k3s1>
+  serviceAccountName: system-upgrade
+  cordon: true
+  drain: { force: true, ignoreDaemonSets: true, deleteEmptydirData: true, timeout: 10m }
+  nodeSelector:
+    matchExpressions:
+      - { key: node-role.kubernetes.io/control-plane, operator: In, values: ["true"] }
+      - { key: k3s-upgrade.homelab/ready, operator: In, values: ["true"] }   # no node has this until released below
+  upgrade:
+    image: rancher/k3s-upgrade
+```
+
+Applying this Plan is inert and safe on its own — nothing matches until a node is labeled. Per node, in order:
+
+```bash
+kubectl cordon <node>
+kubectl patch nodes.longhorn.io <node> -n longhorn-system --type merge -p '{"spec":{"evictionRequested":true}}'
+# wait until nothing reports robustness: degraded —
+# kubectl get volumes.longhorn.io -n longhorn-system -o custom-columns=NAME:.metadata.name,ROBUSTNESS:.status.robustness
+# (ignore volumes that were already detached/unknown before you started — that's unrelated to this node)
+kubectl label node <node> k3s-upgrade.homelab/ready=true    # releases this one node to the controller
+# watch: kubectl -n system-upgrade get plans,jobs ; kubectl get node <node> -o wide -w
+# once Ready on target version and Longhorn's volumes are healthy again:
+kubectl patch nodes.longhorn.io <node> -n longhorn-system --type merge -p '{"spec":{"evictionRequested":false}}'
+```
+
+Leaving the gate label on a finished node is harmless — the controller tracks per-node completion against the Plan's own version, so it won't re-trigger. This generalizes beyond Longhorn: any storage layer whose drain-safety depends on a live decision (a CSI driver with its own per-node PDB, a replicated datastore that needs to confirm rebuild before letting its pod go) needs the same treatment — a Plan `nodeSelector` gate you release only once that layer's own precondition is actually met, not a blanket one-time go-ahead.
 
 ## RKE2
 
